@@ -42,7 +42,7 @@ pub enum ClientError {
     Closed,
     #[error("o servidor de sinalização não respondeu a tempo")]
     Timeout,
-    #[error("o servidor de sinalização ficou mudo: a conexão caiu sem aviso")]
+    #[error("nenhum sinal do servidor: a conexão caiu sem aviso")]
     Silent,
 }
 
@@ -66,8 +66,7 @@ pub struct Client {
     /// The relay the server says to use instead of the build's.
     relay: Option<crate::RelayHint>,
     next_request: u64,
-    /// When anything (a message, a ping) last came from the server, or
-    /// something was last sent to it.
+    /// When anything (a message, a ping) last came from the server.
     heard: Instant,
     /// How long without hearing from it ends the connection.
     silence: Duration,
@@ -291,9 +290,6 @@ impl Client {
 
     pub async fn send(&mut self, msg: &ClientMsg) -> Result<()> {
         self.ws.send(Message::text(msg.to_json())).await?;
-        // A connection kept unread for a while (between presence calls, say)
-        // gets the whole limit to answer what it was just asked.
-        self.heard = self.heard.max(Instant::now());
         Ok(())
     }
 
@@ -301,7 +297,10 @@ impl Client {
     /// connection and comes back as [`ClientError::Server`]; so long without
     /// hearing from the server (not even its pings), as
     /// [`ClientError::Silent`]. Safe to cancel: the silence counts from the
-    /// last thing heard (or sent), not from each call.
+    /// last thing heard, not from each call. A connection left unread for a
+    /// while (between presence calls, say) is not taken for silent: the
+    /// server's pings wait in it, and the read comes before the deadline.
+    /// Sending does not count: a write to a dead connection still goes out.
     pub async fn recv(&mut self) -> Result<ServerMsg> {
         loop {
             let next = tokio::time::timeout_at(self.heard + self.silence, self.ws.next());
@@ -400,19 +399,23 @@ mod tests {
         format!("ws://{addr}")
     }
 
+    /// Far above the test server's 100 ms pings: a slow CI runner does not
+    /// make a live connection look silent.
+    const LIMIT: Duration = Duration::from_millis(1500);
+
     async fn login(server: &str) -> Client {
         let key = DeviceKey::generate().unwrap();
         let mut client = Client::connect(server, &key, "teste", "0", Role::Host)
             .await
             .unwrap();
-        client.silence = Duration::from_millis(400);
+        client.silence = LIMIT;
         client
     }
 
     #[tokio::test]
     async fn a_silent_server_ends_the_connection() {
         let mut client = login(&server(None).await).await;
-        let ended = tokio::time::timeout(Duration::from_secs(5), client.recv()).await;
+        let ended = tokio::time::timeout(LIMIT * 5, client.recv()).await;
         assert!(matches!(ended, Ok(Err(ClientError::Silent))), "{ended:?}");
     }
 
@@ -421,7 +424,7 @@ mod tests {
         let mut client = login(&server(Some(Duration::from_millis(100))).await).await;
         // Waits cut short (as a `select!` does) neither end it nor miss the
         // pings: well past the limit, it is still on.
-        for _ in 0..15 {
+        for _ in 0..25 {
             let wait = tokio::time::timeout(Duration::from_millis(100), client.recv()).await;
             assert!(wait.is_err(), "{wait:?}");
         }
@@ -432,7 +435,7 @@ mod tests {
         let mut client = login(&server(None).await).await;
         // Each wait is shorter than the limit, but the silence adds up.
         let mut ended = None;
-        for _ in 0..20 {
+        for _ in 0..40 {
             if let Ok(result) =
                 tokio::time::timeout(Duration::from_millis(100), client.recv()).await
             {
@@ -444,16 +447,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_connection_kept_unread_is_not_silent_once_asked() {
-        let mut client = login(&server(None).await).await;
-        // Unread past the limit, as between presence calls.
-        tokio::time::sleep(Duration::from_millis(600)).await;
-        client
-            .send(&ClientMsg::Presence { ids: Vec::new() })
-            .await
-            .unwrap();
-        // The server gets the whole limit to answer, not none of it.
-        let wait = tokio::time::timeout(Duration::from_millis(200), client.recv()).await;
+    async fn a_connection_left_unread_is_not_taken_for_silent() {
+        let mut client = login(&server(Some(Duration::from_millis(100))).await).await;
+        // Unread past the limit, as between presence calls: the pings that
+        // came meanwhile are read before the deadline counts.
+        tokio::time::sleep(LIMIT + Duration::from_millis(500)).await;
+        let wait = tokio::time::timeout(Duration::from_millis(300), client.recv()).await;
         assert!(wait.is_err(), "{wait:?}");
     }
 }
