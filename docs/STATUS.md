@@ -3,7 +3,7 @@
 **English** | [Português](STATUS.pt-BR.md)
 
 Where Hext Remote stands: what is done, what is being checked and what comes next. Updated with each release.
-**Last update: November 2026, version 0.9.3.**
+**Last update: November 2026, version 0.9.4.**
 
 ## Done
 
@@ -21,7 +21,7 @@ Where Hext Remote stands: what is done, what is being checked and what comes nex
 | Linux host (X11) | Linux is accessed too, on an X11 session: capture (XShm, several monitors through XRandR), mouse and keyboard (XTest, ABNT2 by scancode), clipboard and files; VA-API encoding where there is one, OpenH264 otherwise; `service install` (no `sudo`) opens it at login through a systemd user unit shipped in the `.deb`/`.rpm`. No access before login, no virtual monitor, no privacy screen (0.9.0). After a package update, it opens again by itself as soon as it is idle (0.9.2) | [F7](planos/F7.md#marco-4-como-funciona-e-roteiro) |
 | Linux host (Wayland) | The same on Wayland, through the desktop's portal: the desktop asks the person at the computer once what to share (a restore token skips it next time), frames by PipeWire, input through the RemoteDesktop portal. The sign-in screen (GDM) stays out (0.9.0) | [F7](planos/F7.md#marco-5-como-funciona-e-roteiro) |
 
-Names in "My computers" follow the computer's current name (0.7.1). In the session window, the monitor buttons come first beside the handle, and `Ctrl+Alt+→`/`←` switch to the next and previous monitor (0.9.2).
+Names in "My computers" follow the computer's current name (0.7.1). In the session window, the monitor buttons come first beside the handle, and `Ctrl+Alt+→`/`←` switch to the next and previous monitor (0.9.2). A computer whose connection to the server dropped without notice (a router reconnecting, a new IP, a computer waking up) logs in again by itself within about a minute and a half; before, it looked offline until its service restarted (0.9.4).
 
 ## Being checked in the field
 

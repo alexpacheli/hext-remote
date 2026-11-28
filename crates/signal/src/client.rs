@@ -6,6 +6,7 @@ use std::time::Duration;
 use futures_util::{SinkExt, StreamExt};
 use hext_crypto::{DeviceKey, PublicKey};
 use tokio::net::TcpStream;
+use tokio::time::Instant;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{Connector, MaybeTlsStream, WebSocketStream};
 
@@ -16,6 +17,12 @@ use crate::{
 
 /// How long logging in may take.
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(15);
+/// The server pings every 20 s: this long without hearing anything from it,
+/// the connection is gone even if the network never said so (a router that
+/// reconnected, a new IP, a computer that slept, a NAT that forgot it). A
+/// host waiting on such a connection would never log in again, and look
+/// offline until its service restarted.
+const SILENCE_LIMIT: Duration = Duration::from_secs(75);
 
 #[derive(Debug, thiserror::Error)]
 pub enum ClientError {
@@ -35,6 +42,8 @@ pub enum ClientError {
     Closed,
     #[error("o servidor de sinalização não respondeu a tempo")]
     Timeout,
+    #[error("o servidor de sinalização ficou mudo: a conexão caiu sem aviso")]
+    Silent,
 }
 
 type Result<T, E = ClientError> = std::result::Result<T, E>;
@@ -57,6 +66,11 @@ pub struct Client {
     /// The relay the server says to use instead of the build's.
     relay: Option<crate::RelayHint>,
     next_request: u64,
+    /// When anything (a message, a ping) last came from the server, or
+    /// something was last sent to it.
+    heard: Instant,
+    /// How long without hearing from it ends the connection.
+    silence: Duration,
 }
 
 /// How a device logs in.
@@ -107,6 +121,8 @@ impl Client {
                 takes_accounts: false,
                 relay: None,
                 next_request: 1,
+                heard: Instant::now(),
+                silence: SILENCE_LIMIT,
             };
             let nonce = match client.recv().await? {
                 ServerMsg::Challenge { protocol, nonce } if protocol == PROTOCOL => nonce,
@@ -275,14 +291,25 @@ impl Client {
 
     pub async fn send(&mut self, msg: &ClientMsg) -> Result<()> {
         self.ws.send(Message::text(msg.to_json())).await?;
+        // A connection kept unread for a while (between presence calls, say)
+        // gets the whole limit to answer what it was just asked.
+        self.heard = self.heard.max(Instant::now());
         Ok(())
     }
 
     /// The next message from the server. [`ServerMsg::Error`] ends the
-    /// connection and comes back as [`ClientError::Server`].
+    /// connection and comes back as [`ClientError::Server`]; so long without
+    /// hearing from the server (not even its pings), as
+    /// [`ClientError::Silent`]. Safe to cancel: the silence counts from the
+    /// last thing heard (or sent), not from each call.
     pub async fn recv(&mut self) -> Result<ServerMsg> {
         loop {
-            match self.ws.next().await {
+            let next = tokio::time::timeout_at(self.heard + self.silence, self.ws.next());
+            let Ok(next) = next.await else {
+                return Err(ClientError::Silent);
+            };
+            self.heard = Instant::now();
+            match next {
                 Some(Ok(Message::Text(text))) => {
                     return match serde_json::from_str(&text)? {
                         ServerMsg::Error { message } => Err(ClientError::Server(message)),
@@ -329,4 +356,104 @@ fn build_tls_config() -> Arc<rustls::ClientConfig> {
         .with_root_certificates(roots)
         .with_no_client_auth();
     Arc::new(config)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::net::TcpListener;
+
+    /// A server that logs any device in and then pings every `ping` (never,
+    /// if `None`), answering nothing else.
+    async fn server(ping: Option<Duration>) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+            let challenge = ServerMsg::Challenge {
+                protocol: PROTOCOL,
+                nonce: [7; crate::NONCE_LEN],
+            };
+            ws.send(Message::text(challenge.to_json())).await.unwrap();
+            let _hello = ws.next().await;
+            let welcome = ServerMsg::Welcome {
+                id: DeviceId::new(DeviceId::MIN).unwrap(),
+                takes_attempts: true,
+                takes_presence: true,
+                takes_accounts: true,
+                relay: None,
+            };
+            ws.send(Message::text(welcome.to_json())).await.unwrap();
+            match ping {
+                Some(every) => loop {
+                    tokio::time::sleep(every).await;
+                    if ws.send(Message::Ping(Default::default())).await.is_err() {
+                        return;
+                    }
+                },
+                // Holds the connection open and says nothing: like one the
+                // network dropped without telling either side.
+                None => std::future::pending().await,
+            }
+        });
+        format!("ws://{addr}")
+    }
+
+    async fn login(server: &str) -> Client {
+        let key = DeviceKey::generate().unwrap();
+        let mut client = Client::connect(server, &key, "teste", "0", Role::Host)
+            .await
+            .unwrap();
+        client.silence = Duration::from_millis(400);
+        client
+    }
+
+    #[tokio::test]
+    async fn a_silent_server_ends_the_connection() {
+        let mut client = login(&server(None).await).await;
+        let ended = tokio::time::timeout(Duration::from_secs(5), client.recv()).await;
+        assert!(matches!(ended, Ok(Err(ClientError::Silent))), "{ended:?}");
+    }
+
+    #[tokio::test]
+    async fn pings_keep_it_alive_across_cancelled_waits() {
+        let mut client = login(&server(Some(Duration::from_millis(100))).await).await;
+        // Waits cut short (as a `select!` does) neither end it nor miss the
+        // pings: well past the limit, it is still on.
+        for _ in 0..15 {
+            let wait = tokio::time::timeout(Duration::from_millis(100), client.recv()).await;
+            assert!(wait.is_err(), "{wait:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn silence_adds_up_across_cancelled_waits() {
+        let mut client = login(&server(None).await).await;
+        // Each wait is shorter than the limit, but the silence adds up.
+        let mut ended = None;
+        for _ in 0..20 {
+            if let Ok(result) =
+                tokio::time::timeout(Duration::from_millis(100), client.recv()).await
+            {
+                ended = Some(result);
+                break;
+            }
+        }
+        assert!(matches!(ended, Some(Err(ClientError::Silent))), "{ended:?}");
+    }
+
+    #[tokio::test]
+    async fn a_connection_kept_unread_is_not_silent_once_asked() {
+        let mut client = login(&server(None).await).await;
+        // Unread past the limit, as between presence calls.
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        client
+            .send(&ClientMsg::Presence { ids: Vec::new() })
+            .await
+            .unwrap();
+        // The server gets the whole limit to answer, not none of it.
+        let wait = tokio::time::timeout(Duration::from_millis(200), client.recv()).await;
+        assert!(wait.is_err(), "{wait:?}");
+    }
 }
