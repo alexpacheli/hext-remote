@@ -3,7 +3,7 @@
 [English](STATUS.md) | **Português**
 
 Em que pé está o Hext Remote: o que está pronto, o que está em conferência e o que vem a seguir. Atualizado a cada
-versão. **Última atualização: novembro de 2026, versão 0.9.3.**
+versão. **Última atualização: novembro de 2026, versão 0.9.4.**
 
 ## Pronto
 
@@ -21,7 +21,7 @@ versão. **Última atualização: novembro de 2026, versão 0.9.3.**
 | Host no Linux (X11) | O Linux também é acessado, numa sessão X11: captura (XShm, vários monitores pelo XRandR), mouse e teclado (XTest, ABNT2 por scancode), área de transferência e arquivos; codificação pelo VA-API onde houver, OpenH264 onde não; `service install` (sem `sudo`) o abre no login por uma unidade de usuário do `systemd` que vem no `.deb`/`.rpm`. Sem acesso antes do login, sem monitor virtual, sem tela de privacidade (0.9.0). Depois de atualizar o pacote, ele se reabre sozinho assim que fica parado (0.9.2) | [F7](planos/F7.md#marco-4-como-funciona-e-roteiro) |
 | Host no Linux (Wayland) | O mesmo no Wayland, pelo portal do sistema: o sistema pergunta uma vez a quem está no computador o que compartilhar (um token de restauração dispensa a pergunta da próxima vez), a imagem pelo PipeWire, mouse e teclado pelo portal RemoteDesktop. A tela de login (GDM) fica de fora (0.9.0) | [F7](planos/F7.md#marco-5-como-funciona-e-roteiro) |
 
-Os nomes em "Meus computadores" seguem o nome atual de cada computador (0.7.1). Na janela da sessão, os botões dos monitores vêm primeiro, ao lado da alça, e `Ctrl+Alt+→`/`←` vão para o próximo e o anterior monitor (0.9.2).
+Os nomes em "Meus computadores" seguem o nome atual de cada computador (0.7.1). Na janela da sessão, os botões dos monitores vêm primeiro, ao lado da alça, e `Ctrl+Alt+→`/`←` vão para o próximo e o anterior monitor (0.9.2). Um computador cuja conexão com o servidor caiu sem aviso (roteador reconectando, IP novo, computador voltando da suspensão) entra de novo sozinho em cerca de um minuto e meio; antes, ele aparecia off-line até o serviço reiniciar (0.9.4).
 
 ## Em conferência no campo
 
