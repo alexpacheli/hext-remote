@@ -1,0 +1,21 @@
+Package: hext-remote
+Architecture: amd64
+Version: 0.9.5-1
+Priority: optional
+Section: net
+Maintainer: Hext Remote <suporte@hext.com.br>
+Installed-Size: 38729
+Depends: libasound2 (>= 1.1.0), libc6 (>= 2.34), libcairo2 (>= 1.10.0), libdbus-1-3 (>= 1.9.14), libegl1, libgdk-pixbuf-2.0-0 (>= 2.36.9), libglib2.0-0 (>= 2.65.1), libgtk-3-0 (>= 3.21.5), libjavascriptcoregtk-4.1-0, libsoup-3.0-0 (>= 3.0.3), libstdc++6 (>= 5), libvulkan1, libwebkit2gtk-4.1-0 (>= 2.41.90), libxkbcommon-x11-0
+Recommends: mesa-vulkan-drivers, libva2, libva-drm2, libpipewire-0.3-0t64 | libpipewire-0.3-0, xdg-desktop-portal
+Filename: pool/main/h/hext-remote/hext-remote_0.9.5-1_amd64.deb
+Size: 10814696
+MD5sum: 8153d06dfd6c770922e2cb634014d4eb
+SHA1: 31d27a4f41f42ecd3a3285887993093fcb23504a
+SHA256: f15643ed6c76187d2af4f4815939c7e8ca64b93a36683df977e76a3b3cc6988c
+SHA512: 512997f49bc613f633da1c0f1595e5c62675f96b781ed990ab596e6cbef58d4731f2eb7aa95d03a26c49b8385b2b4b5116971a872a089254f90f60190db2cc49
+Homepage: https://github.com/alexpacheli/hext-remote
+Description: Hext Remote desktop app
+ Acesso e suporte remoto: acessa outros computadores e é acessado (X11, ou
+ Wayland pelo portal do sistema; hext-remote service install liga o acesso a
+ cada login do usuário).
+

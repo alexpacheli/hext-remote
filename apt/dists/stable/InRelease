@@ -1,0 +1,46 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64 arm64
+Codename: stable
+Components: main
+Date: Sat, 12 Dec 2026 16:17:51 +0000
+Label: Hext Remote
+Origin: Hext Remote
+Suite: stable
+MD5Sum:
+ fdc5962486b56283e0f1a0d1d1b5c689             1246 main/binary-amd64/Packages
+ 0ae4670e790a1dffc96db2d800f1a38d              774 main/binary-amd64/Packages.gz
+ cd88018ce5d15c76de761c0331ccb75a             1245 main/binary-arm64/Packages
+ 160c2ac9caa1e1cea4331ebf465a3af0              774 main/binary-arm64/Packages.gz
+SHA1:
+ 5eb75d836906c19e782303843fbdff1e354756af             1246 main/binary-amd64/Packages
+ d61547c753c89c27f640336837c39dbe738fba79              774 main/binary-amd64/Packages.gz
+ 0e03d19f646fedc13c57b4e8581ccf7c04ab2dfb             1245 main/binary-arm64/Packages
+ 702af73c06224b2383940ca2e3a556fff3df2471              774 main/binary-arm64/Packages.gz
+SHA256:
+ d725d0f5bfaff5700ec31cd10b6050b0bae3c2f1b839e5f115e1b397ff333e53             1246 main/binary-amd64/Packages
+ 5fcf0fff33ec709ab62df240c2eaa44c2c5e2eb4e2080fba848a5c18396a73d2              774 main/binary-amd64/Packages.gz
+ 8ee3394532116aee1830c41b4ba1b2feb8e6c0fda38578e40f22ec08790a4f9c             1245 main/binary-arm64/Packages
+ b1ed3df4f2f66a8b57859d50c82e3788e44ccbd5e19833ccb0b072f05ad1d0ff              774 main/binary-arm64/Packages.gz
+SHA512:
+ 0314a98e70a7905a25999f66f46756a9f441bf9229168e3e064b52c37f46451c6790392de4ef17b8f33c90dd482fe8feb8bc8844b8840c2e0b29e9004f800474             1246 main/binary-amd64/Packages
+ 5a80deb84a2363ebf4be44593b268cf81128f064056708af4556fa3d9984877982403eac7eddc3e309fc1e964296938d60effb5184506819b8360e4ed8419d76              774 main/binary-amd64/Packages.gz
+ d4f4eaa4f81024a0fd8d2736dc46205b35d964a13bad75eebdbafc8977465794c49b1c4b7bd6f45d7575a3a457a85ca33319826215e3bd3141b48ca63ca5efc2             1245 main/binary-arm64/Packages
+ ca336d2d981856163d3d0eb95870604f7309d0f76fd1a6c3401bd3b091cf1c73c5dd33e2814911ff1d1cc19032f82fb4331518447b097d7b0ca162f59f5bfa27              774 main/binary-arm64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEExqkYisoRhB4N49Lmv58i10JitvEFAmsdc68ACgkQv58i10Ji
+tvGo0w//a9MBMdaAgVfFcDQTRM/YfNWum6UWM3kn+1X9oMYRhYZRUYNgrsGKIUbr
+DzEc7bxu1fxNHUFifnWue6+h+zBTQt1J208h6X6hqFmDPjRCXABlStBY9T4QXsD/
+l1thgJaFIFwaboVrbS7k8puCT9jsprcylB0pzEH8mlgnMWVYJg1rEDmKL1OhVm8b
+DFBHp7bOQv5xQQ4aA3R7yS3OlgXbd93nWD5BH7PmfB3wpfSUxav83zJpFdaD/26o
+q5epbS9Kub8clPxIZfgGKSQ0Atwl0rm087NtwISROpP5mgH2iBTxe479IDuhAx8f
+hVQm+rJnlPAzUVO7XPEmYdS78voK/b1xWhYjmkMwVHen/Y+93B2m39PHyhLRN947
+A+x/WKgRhYUXv/o3lxgcib+FzekJ5Xe6GhgHk9tFl8p+6Itn2jB37gz84BE4/UDC
+zlqNZVNYNA3RFdDeFjRxi/yhvsD1oWYMqOop5dX1CFZ+PzmVpkQMC/nMDPnDivGv
+95QWAOZx46XEecUu/Z8x+Msd5fmTnro0q2Tv+2Bxr7BhexTHCfUJEOy7fzSz9BA/
+BBLP3+KlLjHOY03Hfr09Qmvpj7d9RjpGfmPFkaKy/6u+P9a3BcoQc/JoExLqf8yD
+wNvO/HfR+3Ks1GuKQMKXgMooZKYEmfVcAftdQXqBRNKIOlaU1ws=
+=gHIM
+-----END PGP SIGNATURE-----
